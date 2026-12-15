@@ -17,6 +17,7 @@ import {
 } from './content.js';
 import { BirthdayScene3D } from './scene3d.js';
 import { BirthdayScene2D } from './scene2d.js';
+import { GateEnvelope3D } from './envelope3d.js';
 import { SoundEngine } from './audio.js';
 import { MemoryView } from './memory.js';
 import { BirthdayFinale } from './finale.js';
@@ -36,6 +37,7 @@ const state = {
   memory: null,
   finale: null,
   content: null,
+  envelope3d: null,
   quality: DEFAULT_QUALITY,
   scatterMode: false,
   memoryOpen: false,
@@ -46,6 +48,8 @@ const state = {
   toastTimer: 0,
   gateTimer: 0,
   envelopeTimer: 0,
+  handoffTimer: 0,
+  envelopeFitObserver: null,
   fullscreenHintShown: false,
   lastFocus: null,
 };
@@ -108,7 +112,9 @@ function cacheElements() {
     heroSignatureHeart: $('hero').querySelector('.hero__signature-heart'),
     gate: $('gate'),
     gateCard: $('gate-card'),
-    btnEnvelope: $('btn-envelope'),
+    gateLetterClip: $('gate-letter-clip'),
+    gateCanvas: $('gate-canvas'),
+  btnEnvelope: $('btn-envelope'),
     envelopeTo: $('envelope-to'),
     gateTo: $('gate-to'),
     btnStart: $('btn-start'),
@@ -397,6 +403,7 @@ function applyContentUI(options = {}) {
   buildHeroWriting();
   els.gateTo.textContent = content.to;
   if (els.envelopeTo) els.envelopeTo.textContent = content.to;
+  if (state.envelope3d) state.envelope3d.setLabel(content.to);
   document.title = `${content.title} · 生日星河`;
   if (state.memory) state.memory.setTitle(content.memoryTitle);
   if (document.body.classList.contains('is-revealed')) {
@@ -577,6 +584,7 @@ function finishEnvelopeOpening() {
   if (!els.gate || !els.gate.classList.contains('is-open')) return;
   els.gate.classList.add('is-settled');
   els.gate.setAttribute('aria-labelledby', 'gate-title');
+  els.gate.classList.remove('is-handoff');
   if (els.gateCard) {
     els.gateCard.removeAttribute('inert');
     if ('inert' in els.gateCard) els.gateCard.inert = false;
@@ -587,6 +595,7 @@ function finishEnvelopeOpening() {
     if ('inert' in els.btnEnvelope) els.btnEnvelope.inert = true;
     els.btnEnvelope.setAttribute('aria-hidden', 'true');
   }
+  disposeEnvelope3D();
   if (els.btnStart) {
     try {
       els.btnStart.focus({ preventScroll: true });
@@ -596,19 +605,83 @@ function finishEnvelopeOpening() {
   }
 }
 
+function disposeEnvelope3D() {
+  window.clearTimeout(state.handoffTimer);
+  state.handoffTimer = 0;
+  if (state.envelopeFitObserver) {
+    try { state.envelopeFitObserver.disconnect(); } catch (error) { /* noop */ }
+    state.envelopeFitObserver = null;
+  }
+  if (state.envelope3d) {
+    try { state.envelope3d.dispose(); } catch (error) { /* noop */ }
+    state.envelope3d = null;
+  }
+  if (els.gateCanvas) els.gateCanvas.hidden = true;
+}
+
+function updateEnvelopeMouth() {
+  if (!state.envelope3d || !els.gateLetterClip) return;
+  const height = els.gateLetterClip.getBoundingClientRect().height;
+  if (!height) return;
+  const envHeight = (state.envelope3d.envelopePx || 0) / 1.46;
+  const mouth = Math.max(0, Math.min(height, (height - envHeight) / 2));
+  els.gateLetterClip.style.setProperty('--mouth-y', `${mouth.toFixed(1)}px`);
+}
+
 function openEnvelope() {
   if (!els.gate || state.started || state.envelopeOpen) return;
   state.envelopeOpen = true;
+  updateEnvelopeMouth();
   els.gate.classList.add('is-open');
   if (els.btnEnvelope) {
     els.btnEnvelope.setAttribute('aria-expanded', 'true');
     if ('inert' in els.btnEnvelope) els.btnEnvelope.inert = true;
   }
   window.clearTimeout(state.envelopeTimer);
+  window.clearTimeout(state.handoffTimer);
   if (prefersReducedMotion) {
     state.envelopeTimer = window.setTimeout(finishEnvelopeOpening, 40);
+  } else if (state.envelope3d) {
+    state.envelope3d.open();
+    state.handoffTimer = window.setTimeout(() => {
+      if (els.gate && state.envelopeOpen) els.gate.classList.add('is-handoff');
+    }, 1150);
+    state.envelopeTimer = window.setTimeout(finishEnvelopeOpening, 1820);
   } else {
     state.envelopeTimer = window.setTimeout(finishEnvelopeOpening, 1320);
+  }
+}
+
+function initEnvelope3D() {
+  if (prefersReducedMotion || !hasWebGL2() || !els.gate || !els.gateCanvas) return;
+  let scene = null;
+  try {
+    scene = new GateEnvelope3D(els.gateCanvas, { label: state.content ? state.content.to : '' });
+  } catch (error) {
+    els.gateCanvas.hidden = true;
+    els.gate.classList.remove('has-envelope3d');
+    state.envelope3d = null;
+    return;
+  }
+  state.envelope3d = scene;
+  els.gateCanvas.hidden = false;
+  els.gate.classList.add('has-envelope3d');
+  scene.resize();
+  scene.start();
+  updateEnvelopeMouth();
+  window.addEventListener('resize', () => {
+    window.requestAnimationFrame(updateEnvelopeMouth);
+  }, { passive: true });
+  if ('ResizeObserver' in window && els.gateLetterClip) {
+    const fitObserver = new ResizeObserver(() => updateEnvelopeMouth());
+    fitObserver.observe(els.gateLetterClip);
+    state.envelopeFitObserver = fitObserver;
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      if (state.envelope3d === scene) scene.setLabel(state.content ? state.content.to : '', true);
+      updateEnvelopeMouth();
+    }).catch(() => {});
   }
 }
 
@@ -616,6 +689,9 @@ function enterExperience() {
   if (state.started) return;
   state.started = true;
   window.clearTimeout(state.envelopeTimer);
+  window.clearTimeout(state.handoffTimer);
+  disposeEnvelope3D();
+  if (state.scene) state.scene.setSuspended(false);
 
   // Both calls must stay inside the click gesture: one asks for fullscreen,
   // the other unlocks Web Audio for the birthday music box.
@@ -1023,6 +1099,8 @@ function initScene() {
     return;
   }
   state.autoPaused = Boolean(state.scene.paused);
+  // The particle scene is hidden behind the envelope until the visitor opens it.
+  if (state.scene && !state.started) state.scene.setSuspended(true);
   updatePauseUI();
 }
 
@@ -1161,6 +1239,8 @@ function boot() {
     if ('inert' in els.gateCard) els.gateCard.inert = true;
     els.gateCard.setAttribute('aria-hidden', 'true');
   }
+  initEnvelope3D();
+  els.gate.classList.remove('gate--envelope-pending');
 
   initSound();
   initScene();

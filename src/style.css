@@ -963,8 +963,26 @@ img {
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 100%;
+  width: min(92vw, 640px);
   perspective: 1400px;
+}
+
+.gate__canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.55s ease;
+}
+
+.gate.has-envelope3d .gate__canvas {
+  filter:
+    drop-shadow(0 28px 44px rgba(0, 0, 0, 0.46))
+    drop-shadow(0 0 28px rgba(255, 120, 160, 0.16));
 }
 
 .gate__envelope {
@@ -1015,6 +1033,10 @@ img {
   outline: 2px solid rgba(255, 230, 195, 0.9);
   outline-offset: 10px;
   border-radius: 14px;
+}
+
+.gate.gate--envelope-pending .gate__envelope {
+  visibility: hidden;
 }
 
 .envelope__back {
@@ -1345,6 +1367,102 @@ img {
   pointer-events: auto;
 }
 
+/* Three.js envelope mode: the 3D canvas sits behind the real HTML letter card.
+   A fixed clip at the envelope mouth hides the card's lower half until the
+   letter has risen and the envelope is fading away. */
+.gate__letter-clip {
+  position: relative;
+  z-index: 2;
+  grid-area: 1 / 1;
+  justify-self: center;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  pointer-events: auto;
+}
+
+.gate.has-envelope3d .gate__letter-clip {
+  z-index: 3;
+  clip-path: inset(0 0 calc(100% - var(--mouth-y, 45%)) 0);
+  pointer-events: none;
+  transition: clip-path 0.55s ease;
+}
+
+.gate.has-envelope3d.is-handoff .gate__letter-clip {
+  clip-path: inset(0);
+}
+
+.gate.has-envelope3d.is-settled .gate__letter-clip {
+  clip-path: inset(0);
+  pointer-events: auto;
+}
+
+.gate.has-envelope3d .gate__envelope {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  grid-area: auto;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  aspect-ratio: auto;
+  opacity: 1;
+  transform: none;
+  transition: none;
+  perspective: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.gate.has-envelope3d .gate__envelope > *,
+.gate.has-envelope3d .gate__envelope::before {
+  display: none !important;
+}
+
+.gate.has-envelope3d .gate__envelope:hover {
+  transform: none;
+}
+
+.gate.has-envelope3d .gate__envelope:focus-visible {
+  outline: 2px solid rgba(255, 230, 195, 0.9);
+  outline-offset: 8px;
+  border-radius: 24px;
+}
+
+.gate.has-envelope3d.is-open .gate__envelope {
+  transform: none;
+  opacity: 1;
+  pointer-events: none;
+  transition: none;
+}
+
+.gate.has-envelope3d .gate__card {
+  transform-origin: 50% 50%;
+}
+
+.gate.has-envelope3d.is-open .gate__card {
+  visibility: visible;
+  pointer-events: none;
+  animation: gate3dLetterRise 1.15s cubic-bezier(0.16, 0.78, 0.22, 1) 0.18s both;
+}
+
+.gate.has-envelope3d.is-settled .gate__card {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  animation: none;
+}
+
+.gate.has-envelope3d.is-handoff .gate__canvas {
+  opacity: 0;
+}
+
 .gate__card::before {
   content: "";
   position: absolute;
@@ -1485,6 +1603,14 @@ img {
 @keyframes gateLetterIn {
   0% { opacity: 0; transform: translateY(54px) scale(0.86); }
   55% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes gate3dLetterRise {
+  0% { opacity: 0; transform: translateY(22%) scale(0.22); }
+  16% { opacity: 1; transform: translateY(16%) scale(0.28); }
+  40% { opacity: 1; transform: translateY(-18%) scale(0.46); }
+  70% { opacity: 1; transform: translateY(-6%) scale(0.78); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 

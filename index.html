@@ -156,11 +156,12 @@
     </div>
 
     <!-- 开场信封：点击拆开信封后显示信纸，再点击「轻触开启」进入星河 -->
-    <section id="gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-envelope-label">
+    <section id="gate" class="gate gate--envelope-pending" role="dialog" aria-modal="true" aria-labelledby="gate-envelope-label">
       <div class="gate__stars" aria-hidden="true"></div>
       <div class="gate__glow" aria-hidden="true"></div>
       <h2 class="sr-only" id="gate-envelope-label">有一封写给你的信，轻触拆开</h2>
       <div class="gate__stage">
+      <div class="gate__letter-clip" id="gate-letter-clip">
       <div class="gate__card" id="gate-card" aria-hidden="true" inert>
         <p class="gate__kicker">A LITTLE SURPRISE FOR YOU</p>
         <div class="gate__emblem" aria-hidden="true">
@@ -209,6 +210,8 @@
         </button>
         <p class="gate__hint">点击后将尝试进入全屏，并开启生日音乐 · 建议横屏观看</p>
       </div>
+      </div>
+      <canvas id="gate-canvas" class="gate__canvas" hidden aria-hidden="true"></canvas>
       <button id="btn-envelope" class="gate__envelope" type="button" aria-label="拆开这封写给你的信" aria-controls="gate-card" aria-expanded="false">
         <span class="envelope__back" aria-hidden="true"></span>
         <span class="envelope__body" aria-hidden="true">
