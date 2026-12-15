@@ -217,7 +217,44 @@ function initFloatingHearts() {
   els.floatHearts.append(fragment);
 }
 
-function buildWriteChars(element, text, groups, step, gapAfter) {
+const SCRIPT_INK_STOPS = [
+  [0, [255, 240, 216]],
+  [0.38, [255, 216, 178]],
+  [0.72, [255, 180, 202]],
+  [1, [255, 141, 178]],
+];
+
+const TITLE_INK_STOPS = [
+  [0, [255, 250, 241]],
+  [0.26, [255, 227, 201]],
+  [0.55, [255, 197, 212]],
+  [0.78, [255, 150, 183]],
+  [1, [239, 186, 122]],
+];
+
+function inkColorAt(stops, t) {
+  const clamped = Math.max(0, Math.min(1, t));
+  for (let i = 1; i < stops.length; i += 1) {
+    const [startAt, start] = stops[i - 1];
+    const [endAt, end] = stops[i];
+    if (clamped <= endAt) {
+      const k = endAt === startAt ? 0 : (clamped - startAt) / (endAt - startAt);
+      const rgb = start.map((channel, index) => Math.round(channel + (end[index] - channel) * k));
+      return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+    }
+  }
+  const last = stops[stops.length - 1][1];
+  return `rgb(${last[0]}, ${last[1]}, ${last[2]})`;
+}
+
+function applyInkGradient(spans, stops) {
+  const total = spans.length;
+  spans.forEach((span, index) => {
+    span.style.color = inkColorAt(stops, total <= 1 ? 0.5 : index / (total - 1));
+  });
+}
+
+function buildWriteChars(element, text, groups, step, gapAfter, colorStops = null) {
   const spans = [];
   const fragment = document.createDocumentFragment();
   Array.from(String(text || '')).forEach((char) => {
@@ -231,6 +268,7 @@ function buildWriteChars(element, text, groups, step, gapAfter) {
     fragment.append(span);
     spans.push(span);
   });
+  if (colorStops) applyInkGradient(spans, colorStops);
   element.replaceChildren(fragment);
   groups.push({ spans, step, gapAfter });
 }
@@ -240,8 +278,8 @@ function buildHeroWriting() {
   const groups = [];
 
   buildWriteChars(els.heroTo, content.to, groups, 28, 120);
-  buildWriteChars(els.heroEn, content.enTitle, groups, 34, 90);
-  buildWriteChars(els.heroTitle, content.title, groups, 135, 210);
+  buildWriteChars(els.heroEn, content.enTitle, groups, 34, 90, SCRIPT_INK_STOPS);
+  buildWriteChars(els.heroTitle, content.title, groups, 135, 210, TITLE_INK_STOPS);
 
   els.heroLines.replaceChildren();
   content.lines.forEach((line, index) => {

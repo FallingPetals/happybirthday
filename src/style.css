@@ -434,7 +434,6 @@ img {
   line-height: 1.02;
   letter-spacing: 0.015em;
   color: #ffe6cb;
-  filter: drop-shadow(0 8px 24px rgba(255, 122, 160, 0.2));
 }
 
 .hero__title {
@@ -446,30 +445,13 @@ img {
   line-height: 1.06;
   letter-spacing: 0.07em;
   color: #ffe8d6;
-  filter: drop-shadow(0 10px 32px rgba(255, 111, 159, 0.2));
 }
 
 .hero__script,
 .hero__title {
-  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35);
-}
-
-@supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  .hero__script {
-    background: linear-gradient(100deg, #fff0d8 0%, #ffd8b2 38%, #ffb4ca 72%, #ff8db2 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-  }
-
-  .hero__title {
-    background: linear-gradient(100deg, #fffaf1 0%, #ffe3c9 26%, #ffc5d4 55%, #ff96b7 78%, #efba7a 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-  }
+  text-shadow:
+    0 2px 24px rgba(0, 0, 0, 0.35),
+    0 0 28px rgba(255, 146, 178, 0.18);
 }
 
 .hero__message {
@@ -550,32 +532,6 @@ img {
   opacity: 1;
   filter: blur(0);
   transform: translateY(0) scale(1);
-}
-
-/* Gradient-filled headings cannot contain filtered/transformed glyph boxes:
-   Chromium would drop the parent's background-clip for those children. They
-   fade in glyph-by-glyph instead, while every other line gets the ink-bleed. */
-#hero-en .write-char,
-#hero-title .write-char {
-  filter: none;
-  transform: none;
-  transition: opacity 0.3s ease;
-  will-change: auto;
-}
-
-#hero-en .write-char {
-  transition-duration: 0.22s;
-}
-
-#hero-title .write-char {
-  transition-duration: 0.36s;
-}
-
-#hero-en .write-char.is-written,
-#hero-title .write-char.is-written {
-  opacity: 1;
-  filter: none;
-  transform: none;
 }
 
 .write-caret {
