@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="theme-color" content="#07030d" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="一片为你点亮的粉金星河：生日快乐，亲爱的媛媛。支持车机浏览器全屏观看。" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>生日快乐 · 生日星河</title>
+  </head>
+  <body class="is-gated toolbar-hidden">
+    <div id="app" class="app">
+      <canvas id="scene" class="scene" tabindex="0" aria-label="粉金粒子爱心与星河场景"></canvas>
+      <canvas id="fallback-scene" class="scene scene--fallback" hidden aria-hidden="true"></canvas>
+
+      <div class="frame" aria-hidden="true">
+        <span class="frame__corner frame__corner--tl"></span>
+        <span class="frame__corner frame__corner--tr"></span>
+        <span class="frame__corner frame__corner--bl"></span>
+        <span class="frame__corner frame__corner--br"></span>
+      </div>
+
+      <div class="float-hearts" id="float-hearts" aria-hidden="true"></div>
+
+      <header class="hero" id="hero" aria-live="polite">
+        <p class="hero__eyebrow">
+          <span class="hero__eyebrow-line" aria-hidden="true"></span>
+          <span id="hero-to">TO · 亲爱的媛媛</span>
+          <span class="hero__eyebrow-line" aria-hidden="true"></span>
+        </p>
+        <div class="hero__titles">
+          <p class="hero__script" id="hero-en">Happy Birthday</p>
+          <h1 class="hero__title" id="hero-title">生日快乐</h1>
+        </div>
+        <div class="hero__message" id="hero-lines">
+          <p class="hero__line">愿你眼里有星辰，心中有暖阳</p>
+          <p class="hero__line">愿所有美好，都如约而至</p>
+          <p class="hero__line">往后的每一个生日，我都想陪你过</p>
+        </div>
+        <p class="hero__signature">
+          <span class="hero__signature-heart" aria-hidden="true">♡</span>
+          <span id="hero-signature">爱你的天天</span>
+        </p>
+        <p class="hero__note" id="hero-note">今天，只为你闪耀</p>
+        <span class="write-caret" id="write-caret" aria-hidden="true"></span>
+      </header>
+
+      <div class="topbar">
+        <div class="toolbar" id="toolbar" role="toolbar" aria-label="生日星河控制栏">
+          <button id="btn-pause" class="tool-btn" type="button" title="暂停 / 继续自动摆动 (Space)" aria-label="暂停自动摆动">
+            <svg class="tool-icon icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6.5" y="5" width="3.8" height="14" rx="1.2" />
+              <rect x="13.7" y="5" width="3.8" height="14" rx="1.2" />
+            </svg>
+            <svg class="tool-icon icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5.2v13.6L19 12 8 5.2Z" />
+            </svg>
+            <span class="tool-label" id="pause-label">暂停</span>
+          </button>
+          <button id="btn-replay" class="tool-btn" type="button" title="重播开场动画 (R 键重置视角)" aria-label="重播开场动画">
+            <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 12a8 8 0 1 1-2.4-5.7" />
+              <path d="M20 4.5V9h-4.5" />
+            </svg>
+            <span class="tool-label">重播</span>
+          </button>
+          <button id="btn-scatter" class="tool-btn" type="button" title="让爱心散成星河 / 重新聚成爱心 (X)" aria-label="切换爱心与星河" aria-pressed="false">
+            <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 3.5l1.6 4.2 4.2 1.6-4.2 1.6L11 15.1l-1.6-4.2L5.2 9.3l4.2-1.6L11 3.5Z" />
+              <path d="M18.4 15.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" />
+            </svg>
+            <span class="tool-label" id="scatter-label">散成星河</span>
+          </button>
+          <button id="btn-memory" class="tool-btn" type="button" title="打开我们的照片回忆 (G)" aria-label="打开照片回忆">
+            <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20s-7-4.4-7-9.4A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.6C19 15.6 12 20 12 20Z" />
+            </svg>
+            <span class="tool-label">回忆</span>
+          </button>
+          <button id="btn-fireworks" class="tool-btn" type="button" title="3 → 2 → 1 烟花秀 (B)" aria-label="开始烟花秀">
+            <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 3.5v3.6M12 16.9v3.6M3.5 12h3.6M16.9 12h3.6M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" />
+              <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" />
+            </svg>
+            <span class="tool-label">烟花秀</span>
+          </button>
+
+          <span class="toolbar__divider" aria-hidden="true"></span>
+
+          <label class="quality" for="select-quality">
+            <span class="quality__label">画质</span>
+            <select id="select-quality" class="quality__select" aria-label="渲染画质">
+              <option value="low">流畅</option>
+              <option value="medium">标准</option>
+              <option value="high" selected>精细</option>
+            </select>
+          </label>
+
+          <span class="toolbar__divider" aria-hidden="true"></span>
+
+          <button id="btn-full" class="tool-btn" type="button" title="切换全屏 (F)" aria-label="切换全屏">
+            <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15" />
+            </svg>
+            <span class="tool-label" id="fullscreen-label">全屏</span>
+          </button>
+          <button id="btn-blessing" class="tool-btn" type="button" title="编辑称呼、祝福语与烟花文字" aria-label="编辑生日祝福">
+            <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.5 19.5 8.6 18.4 18.4 8.6a2.1 2.1 0 0 0-3-3L5.6 15.4 4.5 19.5Z" />
+              <path d="M13.8 7.2 16.8 10.2" />
+            </svg>
+            <span class="tool-label">祝福</span>
+          </button>
+          <button id="btn-toolbar-hide" class="tool-btn" type="button" title="隐藏控制栏 (H)" aria-label="隐藏控制栏">
+            <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 14.5 12 8.5l6 6" />
+            </svg>
+            <span class="tool-label">收起</span>
+          </button>
+        </div>
+
+        <button id="toolbar-show" class="toolbar-restore" type="button" title="展开设置 (H)" aria-label="展开设置">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h7M15 17h5" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="8" cy="12" r="2" />
+            <circle cx="13" cy="17" r="2" />
+          </svg>
+          <span>设置</span>
+        </button>
+
+        <button id="btn-sound" class="sound-toggle" type="button" title="暂停音乐 (M)" aria-label="暂停音乐" aria-pressed="true">
+          <svg class="sound-icon sound-icon-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18V5l11-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="17" cy="16" r="3" />
+          </svg>
+          <svg class="sound-icon sound-icon-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18V5l11-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="17" cy="16" r="3" />
+            <path d="M3 3l18 18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="brand" aria-hidden="true">✧ 为你点亮的星河 ✧</div>
+    </div>
+
+    <!-- 开场门扉：一次点击同时获得播放音乐与进入全屏所需的用户手势 -->
+    <section id="gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+      <div class="gate__stars" aria-hidden="true"></div>
+      <div class="gate__glow" aria-hidden="true"></div>
+      <div class="gate__card">
+        <p class="gate__kicker">A LITTLE SURPRISE FOR YOU</p>
+        <div class="gate__emblem" aria-hidden="true">
+          <svg viewBox="0 0 160 160" width="142" height="142" fill="none">
+            <defs>
+              <radialGradient id="gateHeartFill" cx="50%" cy="42%" r="65%">
+                <stop offset="0%" stop-color="#fff4e6" />
+                <stop offset="40%" stop-color="#ffb5ca" />
+                <stop offset="78%" stop-color="#ff6f9f" />
+                <stop offset="100%" stop-color="#b43d72" />
+              </radialGradient>
+              <linearGradient id="gateRing" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffe3b6" />
+                <stop offset="50%" stop-color="#ffa9c4" />
+                <stop offset="100%" stop-color="#d78dff" />
+              </linearGradient>
+              <filter id="gateGlow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="8" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <circle cx="80" cy="80" r="68" stroke="url(#gateRing)" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2 7" />
+            <circle cx="80" cy="80" r="57" stroke="url(#gateRing)" stroke-opacity="0.28" stroke-width="1" />
+            <g filter="url(#gateGlow)">
+              <path
+                d="M80 121C62 108 32 86 32 61c0-14 10.6-24 24-24 10 0 18 5 24 14 6-9 14-14 24-14 13.4 0 24 10 24 24 0 25-30 47-48 60Z"
+                fill="url(#gateHeartFill)"
+              />
+            </g>
+            <path d="M79 112C65 101 45 85 45 67" stroke="#fff7ef" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round" />
+            <path d="M24 38l2.4 6.6L33 47l-6.6 2.4L24 56l-2.4-6.6L15 47l6.6-2.4L24 38Z" fill="#ffe3b6" />
+            <path d="M134 98l1.7 4.7 4.7 1.7-4.7 1.7-1.7 4.7-1.7-4.7-4.7-1.7 4.7-1.7 1.7-4.7Z" fill="#ffb5ca" />
+            <circle cx="122" cy="42" r="2" fill="#fff4e6" />
+            <circle cx="37" cy="92" r="1.6" fill="#ffe3b6" />
+          </svg>
+        </div>
+        <p class="gate__to" id="gate-to">TO · 亲爱的媛媛</p>
+        <h2 class="gate__title" id="gate-title">有一束星河<br />只为你亮起</h2>
+        <p class="gate__sub">生日快乐，只为你闪耀</p>
+        <button id="btn-start" class="gate__start" type="button">
+          <span>轻触开启</span>
+          <span class="gate__start-spark" aria-hidden="true">✦</span>
+        </button>
+        <p class="gate__hint">点击后将尝试进入全屏，并开启生日音乐 · 建议横屏观看</p>
+      </div>
+      <p class="gate__foot">For you, with all my love</p>
+    </section>
+
+    <!-- 照片回忆：封面流相册 -->
+    <section id="memory" class="memory-layer" hidden aria-hidden="true" aria-labelledby="memory-title">
+      <header class="memory-head">
+        <p class="eyebrow">OUR LITTLE UNIVERSE</p>
+        <h2 class="memory-title" id="memory-title">我们的时光</h2>
+        <p class="memory-sub">每一张，都是我想收藏的瞬间</p>
+      </header>
+
+      <div class="memory-stage" id="memory-stage">
+        <button class="memory-arrow memory-arrow--prev" id="memory-prev" type="button" aria-label="上一张照片">‹</button>
+        <div class="memory-ring" id="memory-ring" role="group" aria-roledescription="照片轮播" aria-label="我们的回忆照片"></div>
+        <button class="memory-arrow memory-arrow--next" id="memory-next" type="button" aria-label="下一张照片">›</button>
+
+        <div class="memory-empty" id="memory-empty">
+          <div class="memory-empty__icon" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="16" width="46" height="34" rx="7" />
+              <circle cx="32" cy="33" r="9" />
+              <path d="M24 16l3-5h10l3 5" />
+              <path d="M47 10l1.3 3.7L52 15l-3.7 1.3L47 20l-1.3-3.7L42 15l3.7-1.3L47 10Z" fill="currentColor" stroke="none" />
+            </svg>
+          </div>
+          <h3 class="memory-empty__title" id="memory-empty-text">正在整理相册…</h3>
+          <p class="memory-empty__desc">
+            把你们的合照、日常和小小瞬间放进这片星河。<br />
+            照片只保存在这台设备上，不会上传到网络。
+          </p>
+          <button id="memory-empty-add" class="btn btn--primary" type="button" hidden>添加第一张照片</button>
+        </div>
+      </div>
+
+      <p class="memory-counter" id="memory-counter" hidden>01 / 01</p>
+      <div class="memory-actions">
+        <button id="btn-photo-add" class="btn btn--primary" type="button">＋ 添加照片</button>
+        <button id="btn-photo-clear" class="btn btn--ghost" type="button">清空本机照片</button>
+        <button id="btn-memory-close" class="btn btn--ghost" type="button">回到星河</button>
+      </div>
+      <p class="memory-tip">左右滑动切换 · 轻点当前照片放大 · 照片仅保存在本机</p>
+      <input id="photo-input" type="file" accept="image/*" multiple hidden />
+    </section>
+
+    <!-- 照片大图预览 -->
+    <div id="photo-lightbox" class="photo-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="照片预览">
+      <button id="btn-photo-lightbox-close" class="photo-lightbox__close" type="button" aria-label="关闭预览">×</button>
+      <figure class="photo-lightbox__figure">
+        <img id="photo-lightbox-img" alt="" />
+        <figcaption class="photo-lightbox__caption" id="photo-lightbox-caption"></figcaption>
+      </figure>
+    </div>
+
+    <!-- 祝福编辑 -->
+    <div id="blessing-modal" class="modal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="blessing-title">
+      <div class="modal__panel">
+        <div class="modal__head">
+          <div>
+            <p class="eyebrow">MAKE IT YOURS</p>
+            <h2 class="modal__title" id="blessing-title">写下你的生日祝福</h2>
+          </div>
+          <button id="btn-blessing-close" class="modal__close" type="button" aria-label="关闭祝福编辑">×</button>
+        </div>
+
+        <form id="blessing-form" class="blessing-form" novalidate>
+          <div class="field-grid">
+            <label class="field">
+              <span>抬头称呼</span>
+              <input id="input-to" class="input" type="text" maxlength="32" autocomplete="off" placeholder="TO · 亲爱的媛媛" />
+            </label>
+            <label class="field">
+              <span>落款</span>
+              <input id="input-signature" class="input" type="text" maxlength="24" autocomplete="off" placeholder="爱你的天天" />
+            </label>
+          </div>
+          <div class="field-grid">
+            <label class="field">
+              <span>英文标题</span>
+              <input id="input-en-title" class="input" type="text" maxlength="40" autocomplete="off" placeholder="Happy Birthday" />
+            </label>
+            <label class="field">
+              <span>中文标题</span>
+              <input id="input-title" class="input" type="text" maxlength="12" autocomplete="off" placeholder="生日快乐" />
+            </label>
+          </div>
+          <label class="field">
+            <span>祝福正文 <em>每行一句，最多四行</em></span>
+            <textarea id="input-lines" class="input input--textarea" rows="4" maxlength="200" placeholder="写下你想对她说的话…"></textarea>
+          </label>
+          <div class="field-grid">
+            <label class="field">
+              <span>烟花文字</span>
+              <input id="input-firework" class="input" type="text" maxlength="12" autocomplete="off" placeholder="生日快乐" />
+            </label>
+            <label class="field">
+              <span>尾注 / 日期</span>
+              <input id="input-note" class="input" type="text" maxlength="48" autocomplete="off" placeholder="今天，只为你闪耀" />
+            </label>
+          </div>
+          <label class="field">
+            <span>回忆相册标题</span>
+            <input id="input-memory-title" class="input" type="text" maxlength="16" autocomplete="off" placeholder="我们的时光" />
+          </label>
+          <p class="modal__tip">保存后立即生效，并自动保存在这台设备的浏览器中。</p>
+          <div class="modal__actions">
+            <button type="submit" class="btn btn--primary" id="btn-blessing-save">保存并预览</button>
+            <button type="button" class="btn btn--ghost" id="btn-blessing-reset">恢复默认</button>
+            <button type="button" class="btn btn--ghost" id="btn-blessing-cancel">取消</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 烟花秀（独立 Canvas 2D，覆盖层内自带 3-2-1 倒计时与跳过） -->
+    <div id="finale" class="finale-layer" hidden aria-hidden="true">
+      <canvas id="finale-canvas" class="finale-canvas" aria-hidden="true"></canvas>
+      <div id="finale-countdown" class="finale-countdown" hidden>
+        <span id="finale-count" class="finale-count">3</span>
+      </div>
+      <div class="finale-caption" id="finale-caption" aria-hidden="true">
+        <span class="finale-caption__en" id="finale-caption-en">Happy Birthday</span>
+        <span class="finale-caption__to" id="finale-caption-to">TO · 亲爱的媛媛</span>
+      </div>
+      <button id="finale-skip" class="finale-skip" type="button">跳过烟花</button>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <div id="fatal-error" class="fatal-error" hidden role="alert">
+      <div class="fatal-error__panel">
+        <p class="eyebrow">OH NO</p>
+        <h2>星河暂时没有亮起来</h2>
+        <p>请使用较新的 Chrome、Edge、Safari 或车机自带浏览器，并确认已开启硬件加速 / 脚本权限。</p>
+        <button id="btn-reload" class="btn btn--primary" type="button">重新加载</button>
+      </div>
+    </div>
+
+    <noscript>
+      <div class="manual-fallback">
+        <h1>生日快乐</h1>
+        <p>愿你眼里有星辰，心中有暖阳。请开启 JavaScript 后再次打开这份生日惊喜。</p>
+      </div>
+    </noscript>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
