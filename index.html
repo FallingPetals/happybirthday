@@ -155,11 +155,13 @@
       <div class="brand" aria-hidden="true">✧ 为你点亮的星河 ✧</div>
     </div>
 
-    <!-- 开场门扉：一次点击同时获得播放音乐与进入全屏所需的用户手势 -->
-    <section id="gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    <!-- 开场信封：点击拆开信封后显示信纸，再点击「轻触开启」进入星河 -->
+    <section id="gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-envelope-label">
       <div class="gate__stars" aria-hidden="true"></div>
       <div class="gate__glow" aria-hidden="true"></div>
-      <div class="gate__card">
+      <h2 class="sr-only" id="gate-envelope-label">有一封写给你的信，轻触拆开</h2>
+      <div class="gate__stage">
+      <div class="gate__card" id="gate-card" aria-hidden="true" inert>
         <p class="gate__kicker">A LITTLE SURPRISE FOR YOU</p>
         <div class="gate__emblem" aria-hidden="true">
           <svg viewBox="0 0 160 160" width="142" height="142" fill="none">
@@ -206,6 +208,54 @@
           <span class="gate__start-spark" aria-hidden="true">✦</span>
         </button>
         <p class="gate__hint">点击后将尝试进入全屏，并开启生日音乐 · 建议横屏观看</p>
+      </div>
+      <button id="btn-envelope" class="gate__envelope" type="button" aria-label="拆开这封写给你的信" aria-controls="gate-card" aria-expanded="false">
+        <span class="envelope__back" aria-hidden="true"></span>
+        <span class="envelope__body" aria-hidden="true">
+          <span class="envelope__fold envelope__fold--left"></span>
+          <span class="envelope__fold envelope__fold--right"></span>
+          <span class="envelope__pocket"></span>
+          <span class="envelope__foil"></span>
+          <span class="envelope__heart envelope__heart--one">♥</span>
+          <span class="envelope__heart envelope__heart--two">♥</span>
+          <span class="envelope__address">
+            <span id="envelope-to">TO · 亲爱的媛媛</span>
+          </span>
+          <span class="envelope__cue" id="envelope-cue">轻触拆开 <span class="envelope__cue-heart">♥</span></span>
+        </span>
+        <span class="envelope__inside" aria-hidden="true"></span>
+        <svg class="envelope__flap" viewBox="0 0 520 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="envelopeFlapGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#fbe7d5" />
+              <stop offset="0.48" stop-color="#edb6ad" />
+              <stop offset="1" stop-color="#bd6b86" />
+            </linearGradient>
+            <linearGradient id="envelopeFlapSheen" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="rgba(255, 255, 255, 0.5)" />
+              <stop offset="0.28" stop-color="rgba(255, 255, 255, 0)" />
+              <stop offset="1" stop-color="rgba(73, 20, 43, 0.22)" />
+            </linearGradient>
+          </defs>
+          <path d="M24 0 H496 Q520 0 520 24 L520 29 L260 199 L0 29 L0 24 Q0 0 24 0 Z" fill="url(#envelopeFlapGrad)" />
+          <path d="M24 0 H496 Q520 0 520 24 L520 29 L260 199 L0 29 L0 24 Q0 0 24 0 Z" fill="url(#envelopeFlapSheen)" />
+          <path d="M27 22 H493" fill="none" stroke="rgba(255, 246, 230, 0.55)" stroke-width="1.2" />
+        </svg>
+        <span class="envelope__seal" aria-hidden="true">
+          <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+            <defs>
+              <radialGradient id="envelopeSealHeartGrad" cx="42%" cy="36%" r="70%">
+                <stop offset="0" stop-color="#fff8ef" />
+                <stop offset="0.55" stop-color="#ffd3d6" />
+                <stop offset="1" stop-color="#ff87ac" />
+              </radialGradient>
+            </defs>
+            <path d="M32 55C19 45 5 33 5 19.5 5 10.9 11.6 4 20 4c5.1 0 9.6 2.5 12 6.2C34.4 6.5 38.9 4 44 4c8.4 0 15 6.9 15 15.5C59 33 45 45 32 55Z" fill="url(#envelopeSealHeartGrad)" />
+          </svg>
+        </span>
+        <span class="envelope__spark envelope__spark--a" aria-hidden="true">✦</span>
+        <span class="envelope__spark envelope__spark--b" aria-hidden="true">✦</span>
+      </button>
       </div>
       <p class="gate__foot">For you, with all my love</p>
     </section>

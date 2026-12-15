@@ -41,9 +41,11 @@ const state = {
   memoryOpen: false,
   finaleActive: false,
   modalOpen: false,
+  envelopeOpen: false,
   autoPaused: prefersReducedMotion,
   toastTimer: 0,
   gateTimer: 0,
+  envelopeTimer: 0,
   fullscreenHintShown: false,
   lastFocus: null,
 };
@@ -105,6 +107,9 @@ function cacheElements() {
     writeCaret: $('write-caret'),
     heroSignatureHeart: $('hero').querySelector('.hero__signature-heart'),
     gate: $('gate'),
+    gateCard: $('gate-card'),
+    btnEnvelope: $('btn-envelope'),
+    envelopeTo: $('envelope-to'),
     gateTo: $('gate-to'),
     btnStart: $('btn-start'),
     memory: $('memory'),
@@ -391,6 +396,7 @@ function applyContentUI(options = {}) {
   cancelHeroWriting();
   buildHeroWriting();
   els.gateTo.textContent = content.to;
+  if (els.envelopeTo) els.envelopeTo.textContent = content.to;
   document.title = `${content.title} · 生日星河`;
   if (state.memory) state.memory.setTitle(content.memoryTitle);
   if (document.body.classList.contains('is-revealed')) {
@@ -567,9 +573,49 @@ function requestWakeLock() {
   }
 }
 
+function finishEnvelopeOpening() {
+  if (!els.gate || !els.gate.classList.contains('is-open')) return;
+  els.gate.classList.add('is-settled');
+  els.gate.setAttribute('aria-labelledby', 'gate-title');
+  if (els.gateCard) {
+    els.gateCard.removeAttribute('inert');
+    if ('inert' in els.gateCard) els.gateCard.inert = false;
+    els.gateCard.removeAttribute('aria-hidden');
+  }
+  if (els.btnEnvelope) {
+    els.btnEnvelope.hidden = true;
+    if ('inert' in els.btnEnvelope) els.btnEnvelope.inert = true;
+    els.btnEnvelope.setAttribute('aria-hidden', 'true');
+  }
+  if (els.btnStart) {
+    try {
+      els.btnStart.focus({ preventScroll: true });
+    } catch (error) {
+      els.btnStart.focus();
+    }
+  }
+}
+
+function openEnvelope() {
+  if (!els.gate || state.started || state.envelopeOpen) return;
+  state.envelopeOpen = true;
+  els.gate.classList.add('is-open');
+  if (els.btnEnvelope) {
+    els.btnEnvelope.setAttribute('aria-expanded', 'true');
+    if ('inert' in els.btnEnvelope) els.btnEnvelope.inert = true;
+  }
+  window.clearTimeout(state.envelopeTimer);
+  if (prefersReducedMotion) {
+    state.envelopeTimer = window.setTimeout(finishEnvelopeOpening, 40);
+  } else {
+    state.envelopeTimer = window.setTimeout(finishEnvelopeOpening, 1320);
+  }
+}
+
 function enterExperience() {
   if (state.started) return;
   state.started = true;
+  window.clearTimeout(state.envelopeTimer);
 
   // Both calls must stay inside the click gesture: one asks for fullscreen,
   // the other unlocks Web Audio for the birthday music box.
@@ -747,6 +793,7 @@ function handleModalKeydown(event) {
 }
 
 function bindUI() {
+  if (els.btnEnvelope) els.btnEnvelope.addEventListener('click', openEnvelope);
   els.btnStart.addEventListener('click', enterExperience);
   els.btnPause.addEventListener('click', togglePause);
   els.btnReplay.addEventListener('click', replayIntro);
@@ -1110,6 +1157,10 @@ function boot() {
   if ('inert' in els.app) els.app.inert = true;
   els.app.setAttribute('aria-hidden', 'true');
   if ('inert' in els.gate) els.gate.inert = false;
+  if (els.gateCard) {
+    if ('inert' in els.gateCard) els.gateCard.inert = true;
+    els.gateCard.setAttribute('aria-hidden', 'true');
+  }
 
   initSound();
   initScene();
