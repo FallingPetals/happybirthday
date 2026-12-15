@@ -851,58 +851,6 @@ function makeHeartSpriteTexture() {
   return texture;
 }
 
-function makeHeartCoreTexture() {
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  ctx.clearRect(0, 0, size, size);
-  const worldSpan = 10.5;
-  const scale = size / worldSpan;
-  ctx.save();
-  ctx.translate(size / 2, size / 2);
-  ctx.beginPath();
-  const steps = 120;
-  for (let i = 0; i <= steps; i += 1) {
-    const t = (i / steps) * TAU;
-    const rawX = 16 * Math.pow(Math.sin(t), 3);
-    const rawY = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-    const px = rawX * 0.285 * scale;
-    const py = -(rawY + 2.5) * 0.315 * scale;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-  const gradient = ctx.createRadialGradient(
-    -size * 0.1,
-    -size * 0.12,
-    size * 0.02,
-    0,
-    0,
-    size * 0.45,
-  );
-  gradient.addColorStop(0, 'rgba(255, 232, 218, 0.95)');
-  gradient.addColorStop(0.3, 'rgba(255, 156, 191, 0.72)');
-  gradient.addColorStop(0.66, 'rgba(219, 88, 143, 0.42)');
-  gradient.addColorStop(1, 'rgba(120, 40, 90, 0.1)');
-  ctx.shadowColor = 'rgba(255, 132, 173, 0.6)';
-  ctx.shadowBlur = size * 0.05;
-  ctx.fillStyle = gradient;
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.fill();
-  ctx.restore();
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.minFilter = THREE.LinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.generateMipmaps = false;
-  texture.needsUpdate = true;
-  return texture;
-}
-
 class SparkBurst {
   constructor(max) {
     this.max = max;
@@ -1387,38 +1335,6 @@ export class BirthdayScene3D {
       blending: THREE.AdditiveBlending,
     });
 
-    this.heartCoreTexture = makeHeartCoreTexture();
-    this.heartCoreMaterial = new THREE.ShaderMaterial({
-      uniforms: {
-        uMap: { value: this.heartCoreTexture },
-        uOpacity: { value: 0 },
-      },
-      vertexShader: /* glsl */ `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform sampler2D uMap;
-        uniform float uOpacity;
-        varying vec2 vUv;
-        void main() {
-          vec4 texel = texture2D(uMap, vUv);
-          gl_FragColor = vec4(texel.rgb * texel.a * uOpacity, 1.0);
-        }
-      `,
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    this.heartCore = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 10.5), this.heartCoreMaterial);
-    this.heartCore.position.set(0, 0.02, -0.35);
-    this.heartCore.frustumCulled = false;
-    this.heartCore.renderOrder = 1.5;
-
     this.heartPoints = new THREE.Points(new THREE.BufferGeometry(), this.heartMaterial);
     this.heartPoints.frustumCulled = false;
     this.heartPoints.renderOrder = 2;
@@ -1446,7 +1362,6 @@ export class BirthdayScene3D {
       this.starPoints,
       this.dustPoints,
       this.ringPoints,
-      this.heartCore,
       this.heartPoints,
       this.risingHeartPoints,
       this.sparkBurst.points,
@@ -2017,10 +1932,6 @@ export class BirthdayScene3D {
     this.orbitMaterial.uniforms.uTime.value = this.elapsed;
     this.risingHeartMaterial.uniforms.uTime.value = this.elapsed;
     this.risingHeartMaterial.uniforms.uPresence.value = smoothstep(0.22, 0.95, easedIntro);
-    this.heartCoreMaterial.uniforms.uOpacity.value = 0.55
-      * smoothstep(0.15, 0.9, easedIntro)
-      * (1 - smoothstep(0.05, 0.6, this.scatter));
-    this.heartCore.scale.setScalar(1 + beat * 0.75);
     this.compositeMaterial.uniforms.uTime.value = this.elapsed;
     this.shootingStars.forEach((star) => star.update(dt, this.camera, this.introProgress));
     this.sparkBurst.update(dt);
@@ -2078,19 +1989,16 @@ export class BirthdayScene3D {
     this.canvas.removeEventListener('lostpointercapture', this._onPointerUp);
     this.canvas.removeEventListener('wheel', this._onWheel);
     this.heartPoints.geometry.dispose();
-    this.heartCore.geometry.dispose();
     this.dustPoints.geometry.dispose();
     this.starPoints.geometry.dispose();
     this.ringPoints.geometry.dispose();
     this.risingHeartPoints.geometry.dispose();
     this.heartMaterial.dispose();
-    this.heartCoreMaterial.dispose();
     this.dustMaterial.dispose();
     this.starMaterial.dispose();
     this.orbitMaterial.dispose();
     this.risingHeartMaterial.dispose();
     this.heartSpriteTexture?.dispose();
-    this.heartCoreTexture?.dispose();
     this.sparkBurst.dispose();
     this.shootingStars.forEach((star) => star.dispose());
     this.mainTarget?.dispose();
