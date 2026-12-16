@@ -76,6 +76,25 @@ function drawSpacedText(ctx, text, cx, cy, options = {}) {
   return total;
 }
 
+function spacedTextWidth(ctx, text, font, spacing) {
+  const chars = Array.from(String(text || ''));
+  ctx.font = font;
+  const widths = chars.map((char) => ctx.measureText(char).width);
+  return widths.reduce((sum, width) => sum + width, 0) + spacing * Math.max(0, chars.length - 1);
+}
+
+function fitSpacedFont(ctx, text, weight, baseSize, family, spacing, maxWidth, minSize = 22) {
+  let size = baseSize;
+  let actualSpacing = spacing;
+  while (size > minSize) {
+    const font = `${weight} ${size}px ${family}`;
+    if (spacedTextWidth(ctx, text, font, actualSpacing) <= maxWidth) break;
+    size -= 2;
+    actualSpacing = Math.max(1, spacing * (size / baseSize));
+  }
+  return { font: `${weight} ${size}px ${family}`, spacing: actualSpacing, size };
+}
+
 function roundedRectShape(w, h, r) {
   const s = new THREE.Shape();
   const x = -w / 2;
@@ -229,6 +248,15 @@ function makeFrontTexture() {
   shade.addColorStop(1, 'rgba(10, 2, 8, 0.25)');
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, width, height);
+
+  // Shadowed opening at the top: hidden while the flap is closed, revealed as
+  // the folded flap swings up.
+  const mouthShade = ctx.createLinearGradient(0, 0, 0, height * 0.34);
+  mouthShade.addColorStop(0, 'rgba(8, 2, 8, 0.86)');
+  mouthShade.addColorStop(0.3, 'rgba(8, 2, 8, 0.4)');
+  mouthShade.addColorStop(1, 'rgba(8, 2, 8, 0)');
+  ctx.fillStyle = mouthShade;
+  ctx.fillRect(0, 0, width, height * 0.34);
 
   makePaperGrain(ctx, width, height, 0x51f7d, 2000);
 
@@ -406,8 +434,8 @@ function makeFlapTexture(inner = false) {
 
     ctx.fillStyle = 'rgba(255, 222, 174, 0.82)';
     drawSpacedText(ctx, 'A LITTLE SURPRISE FOR YOU', width / 2, height * 0.21, {
-      font: '600 23px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif',
-      spacing: 8,
+      font: '600 26px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif',
+      spacing: 9,
     });
     ctx.fillStyle = 'rgba(255, 225, 183, 0.34)';
     ctx.fillRect(width * 0.34, height * 0.27, width * 0.32, 1.5);
@@ -441,7 +469,7 @@ function makeLabelTexture(label) {
   // Address with a small embossed heart above it.
   ctx.save();
   ctx.translate(width * 0.5, height * 0.642);
-  heartCanvasPath(ctx, 0, 0, 16);
+  heartCanvasPath(ctx, 0, 0, 18);
   ctx.fillStyle = 'rgba(255, 222, 175, 0.9)';
   ctx.shadowColor = 'rgba(18, 5, 14, 0.55)';
   ctx.shadowBlur = 4;
@@ -457,24 +485,26 @@ function makeLabelTexture(label) {
   ctx.fillStyle = addressFoil;
   ctx.shadowColor = 'rgba(18, 5, 14, 0.62)';
   ctx.shadowBlur = 3;
+  const addressFamily = '"ZCOOL XiaoWei", "STKaiti", "KaiTi", "Segoe UI", serif';
+  const addressFont = fitSpacedFont(ctx, label, 400, 52, addressFamily, 7, width * 0.8, 26);
   drawSpacedText(ctx, label, width / 2, addressY, {
-    font: '400 46px "ZCOOL XiaoWei", "STKaiti", "KaiTi", "Segoe UI", serif',
-    spacing: 6,
+    font: addressFont.font,
+    spacing: addressFont.spacing,
   });
   ctx.restore();
 
   // A small translucent instruction pill.
   const cueY = height * 0.898;
-  const cueFont = '500 29px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+  const cueFont = '500 33px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.font = cueFont;
   const cueText = '轻触拆开';
-  const cueSpacing = 5;
+  const cueSpacing = 6;
   const cues = Array.from(cueText);
   const cueWidth = cues.reduce((sum, char) => sum + ctx.measureText(char).width, 0) + cueSpacing * (cues.length - 1);
-  const heartGap = 17;
-  const heartWidth = 22;
-  const pillW = cueWidth + heartGap + heartWidth + 68;
-  const pillH = 64;
+  const heartGap = 19;
+  const heartWidth = 24;
+  const pillW = cueWidth + heartGap + heartWidth + 80;
+  const pillH = 72;
   const pillX = width / 2 - pillW / 2;
   const pillY = cueY - pillH / 2;
   ctx.save();
@@ -496,7 +526,7 @@ function makeLabelTexture(label) {
   drawSpacedText(ctx, cueText, cueStart + cueWidth / 2, cueY, { font: cueFont, spacing: cueSpacing });
   ctx.save();
   ctx.translate(cueStart + cueWidth + heartGap + heartWidth / 2, cueY);
-  heartCanvasPath(ctx, 0, 0, 11);
+  heartCanvasPath(ctx, 0, 0, 12);
   ctx.fillStyle = 'rgba(255, 150, 181, 0.92)';
   ctx.fill();
   ctx.restore();
@@ -787,16 +817,33 @@ export class GateEnvelope3D {
     this.labelMesh.renderOrder = 8;
     this.envelope.add(this.labelMesh);
 
+    // A warm, soft light leak appears at the envelope mouth as the flap opens.
+    this.mouthGlowMaterial = this._track(new THREE.SpriteMaterial({
+      map: this.glowTexture,
+      color: 0xffc58f,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }));
+    this.mouthGlow = new THREE.Sprite(this.mouthGlowMaterial);
+    this.mouthGlow.position.set(0, ENV_HEIGHT / 2 + 0.015, FRONT_Z - 0.03);
+    this.mouthGlow.scale.set(2.5, 0.75, 1);
+    this.mouthGlow.renderOrder = 3;
+    this.envelope.add(this.mouthGlow);
+
     // The hinged top flap: one paper face and one satin lining face.
     this.flapPivot = new THREE.Group();
     this.flapPivot.position.set(0, ENV_HEIGHT / 2, FRONT_Z + 0.034);
     this.envelope.add(this.flapPivot);
     const flapGeometry = this._track(new THREE.PlaneGeometry(ENV_WIDTH, FLAP_HEIGHT, 32, 24));
+    this.flapGeometry = flapGeometry;
     const flapPositions = flapGeometry.attributes.position;
     for (let i = 0; i < flapPositions.count; i += 1) {
       const x = flapPositions.getX(i);
       const y = flapPositions.getY(i);
-      const curl = Math.cos((x / ENV_WIDTH) * Math.PI) * (y / FLAP_HEIGHT) * 0.018;
+      const hingeDistance = clamp01((FLAP_HEIGHT / 2 - y) / FLAP_HEIGHT);
+      const curl = Math.cos((x / ENV_WIDTH) * Math.PI) * hingeDistance * 0.026;
       flapPositions.setZ(i, curl);
     }
     flapPositions.needsUpdate = true;
@@ -938,6 +985,88 @@ export class GateEnvelope3D {
     this.flash.scale.set(0.25, 0.25, 1);
     this.flash.renderOrder = 7;
     this.envelope.add(this.flash);
+    this._initSealBurst();
+  }
+
+  _initSealBurst() {
+    const count = 26;
+    const rng = makeRng(0xb57a);
+    const positions = new Float32Array(count * 3);
+    this.sealBurstData = [];
+    for (let i = 0; i < count; i += 1) {
+      const angle = rng() * TAU;
+      const speed = 0.35 + rng() * 0.85;
+      const sx = this.sealBase.x + (rng() - 0.5) * 0.16;
+      const sy = this.sealBase.y + (rng() - 0.5) * 0.16;
+      const sz = this.sealBase.z + (rng() - 0.5) * 0.06;
+      positions[i * 3] = sx;
+      positions[i * 3 + 1] = sy;
+      positions[i * 3 + 2] = sz;
+      this.sealBurstData.push({
+        sx,
+        sy,
+        sz,
+        vx: Math.cos(angle) * speed * 0.72,
+        vy: 0.35 + rng() * 0.85,
+        vz: 0.18 + Math.sin(angle) * speed * 0.4,
+      });
+    }
+    const geometry = this._track(new THREE.BufferGeometry());
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    this.sealBurstGeometry = geometry;
+    this.sealBurstMaterial = this._track(new THREE.PointsMaterial({
+      map: this.glowTexture,
+      color: 0xffd9b4,
+      size: 0.052,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+    }));
+    this.sealBurstPoints = new THREE.Points(geometry, this.sealBurstMaterial);
+    this.sealBurstPoints.frustumCulled = false;
+    this.sealBurstPoints.renderOrder = 9;
+    this.envelope.add(this.sealBurstPoints);
+  }
+
+  _updateFlapShape(bend = 0, flutter = 0) {
+    if (!this.flapGeometry) return;
+    const positions = this.flapGeometry.attributes.position;
+    for (let i = 0; i < positions.count; i += 1) {
+      const x = positions.getX(i);
+      const y = positions.getY(i);
+      const distance = clamp01((FLAP_HEIGHT / 2 - y) / FLAP_HEIGHT);
+      const cross = Math.cos((x / ENV_WIDTH) * Math.PI);
+      const z = cross * distance * 0.026
+        + bend * distance * distance * (0.55 + 0.45 * cross)
+        + flutter * distance * cross;
+      positions.setZ(i, z);
+    }
+    positions.needsUpdate = true;
+    this.flapGeometry.computeVertexNormals();
+  }
+
+  _updateSealBurst(t) {
+    if (!this.sealBurstPoints) return;
+    const age = t - 0.08;
+    const life = 0.95;
+    const k = clamp01(age / life);
+    this.sealBurstMaterial.opacity = age <= 0 || k >= 1 ? 0 : (1 - k) * (1 - k) * 0.92;
+    this.sealBurstPoints.visible = this.sealBurstMaterial.opacity > 0.005;
+    if (!this.sealBurstPoints.visible) return;
+    const positions = this.sealBurstGeometry.attributes.position;
+    for (let i = 0; i < this.sealBurstData.length; i += 1) {
+      const particle = this.sealBurstData[i];
+      positions.setXYZ(
+        i,
+        particle.sx + particle.vx * age,
+        particle.sy + particle.vy * age - 1.55 * age * age,
+        particle.sz + particle.vz * age,
+      );
+    }
+    positions.needsUpdate = true;
   }
 
   _initSparkles() {
@@ -970,6 +1099,8 @@ export class GateEnvelope3D {
   _resize() {
     const width = Math.max(1, this.canvas.clientWidth || this.stage.clientWidth || 640);
     const height = Math.max(1, this.canvas.clientHeight || this.stage.clientHeight || 600);
+    const stageWidth = Math.max(1, this.stage.clientWidth || width);
+    const stageHeight = Math.max(1, this.stage.clientHeight || height);
     if (width === this.lastWidth && height === this.lastHeight && this.camera) return;
     this.lastWidth = width;
     this.lastHeight = height;
@@ -977,9 +1108,16 @@ export class GateEnvelope3D {
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
-    const envelopePx = Math.max(220, Math.min(540, width * 0.84, height * 0.92 * 1.46));
-    const halfTan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    const camZ = (ENV_WIDTH * height) / (2 * halfTan * envelopePx);
+    // Keep enough vertical room for the fully opened flap, especially on short
+    // landscape windows where the old stage-sized envelope could hit the edges.
+    const viewportCap = (window.innerHeight || stageHeight * 2) * 0.58;
+    const envelopePx = Math.max(200, Math.min(540, stageWidth * 0.84, viewportCap));
+    const baseTan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const camZ = (ENV_WIDTH * stageHeight) / (2 * baseTan * envelopePx);
+    // The canvas is deliberately larger than the visible stage to give the
+    // opened flap room. Widen the field of view by the same ratio so the
+    // envelope keeps its original pixel size, perspective and lighting.
+    this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(baseTan * (height / stageHeight)));
     this.camera.position.z = camZ;
     this.camera.lookAt(0, 0, 0);
     this.camera.updateProjectionMatrix();
@@ -1072,6 +1210,9 @@ export class GateEnvelope3D {
     this.labelMaterial.opacity = 1;
     this.flashMaterial.opacity = 0;
     this.flash.scale.set(0.25, 0.25, 1);
+    this.mouthGlowMaterial.opacity = 0;
+    this.sealBurstMaterial.opacity = 0;
+    this.sealBurstPoints.visible = false;
     if (this.sparkles) {
       this.sparkles.rotation.y = Math.sin(this.time * 0.2) * 0.08;
     }
@@ -1099,12 +1240,22 @@ export class GateEnvelope3D {
     this.flashMaterial.opacity = flashFade * 0.82;
     const flashScale = 0.35 + flashIn * 1.2;
     this.flash.scale.set(flashScale, flashScale, 1);
+    this._updateSealBurst(t);
 
     // The paper flap swings up around its top hinge.
     const flapProgress = easeOutCubic(clamp01((t - 0.12) / 0.86));
     const overshoot = Math.sin(flapProgress * Math.PI) * 0.045;
-    this.flapPivot.rotation.x = flapProgress * this.flapOpenAngle + overshoot;
+    const settle = clamp01((t - 0.86) / 0.72);
+    const settleWobble = Math.sin(settle * Math.PI * 3.2) * 0.03 * Math.pow(1 - settle, 2);
+    this.flapPivot.rotation.x = flapProgress * this.flapOpenAngle + overshoot + settleWobble;
     this.flapPivot.rotation.z = Math.sin(flapProgress * Math.PI * 1.3) * 0.012 * (1 - flapProgress);
+    const bend = -0.115 * Math.sin(flapProgress * Math.PI) * (1 - flapProgress * 0.35);
+    this._updateFlapShape(bend, Math.sin(flapProgress * Math.PI * 2) * 0.009);
+
+    const glowFadeIn = clamp01((t - 0.12) / 0.34);
+    const glowFadeOut = 1 - clamp01((t - 0.96) / 0.44);
+    this.mouthGlowMaterial.opacity = easeOutCubic(glowFadeIn) * glowFadeOut * 0.36;
+    this.mouthGlow.scale.set(2.35 + flapProgress * 0.55, 0.64 + flapProgress * 0.26, 1);
 
     // The front label fades as the envelope opens; the real HTML card rises behind it.
     const labelFade = 1 - clamp01((t - 0.06) / 0.3);

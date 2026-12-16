@@ -14,6 +14,10 @@ const TAU = Math.PI * 2;
 const FOV = 46;
 const WIDE_VIEW_SCALE = 1.6;
 const WIDE_HEART_SCREEN_X = 0.32;
+const ULTRA_WIDE_ASPECT = 2.2;
+const ULTRA_WIDE_MIN_WIDTH = 1200;
+const ULTRA_WIDE_HEART_SCREEN_X = 0.5;
+const BOKEH_MAX_ASPECT = 3.8;
 const NARROW_HEART_SCREEN_Y = 0.7;
 const NARROW_HEART_DISTANCE = 28.5;
 const DEFAULT_YAW = 0.28;
@@ -254,6 +258,51 @@ const SPARK_VERTEX = /* glsl */ `
   }
 `;
 
+const BOKEH_VERTEX = /* glsl */ `
+  uniform float uTime;
+  uniform float uSizeScale;
+  uniform float uMaxPoint;
+  attribute vec3 aColor;
+  attribute float aSize;
+  attribute float aPhase;
+  attribute float aSpeed;
+  varying vec3 vColor;
+  varying float vAlpha;
+
+  void main() {
+    vec3 p = position;
+    float drift = uTime * aSpeed;
+    p.x += sin(drift * 0.21 + aPhase * 6.2831853) * 0.5;
+    p.y += cos(drift * 0.17 + aPhase * 4.2) * 0.36;
+    p.z += sin(drift * 0.13 + aPhase * 5.1) * 0.2;
+
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * mv;
+    float twinkle = 0.5 + 0.5 * sin(uTime * aSpeed * 0.7 + aPhase * 6.2831853);
+    vColor = aColor;
+    vAlpha = 0.22 + 0.52 * twinkle;
+    gl_PointSize = clamp(aSize * uSizeScale / max(2.0, -mv.z), 10.0, uMaxPoint);
+  }
+`;
+
+const BOKEH_FRAGMENT = /* glsl */ `
+  uniform float uOpacity;
+  varying vec3 vColor;
+  varying float vAlpha;
+
+  void main() {
+    vec2 p = gl_PointCoord * 2.0 - 1.0;
+    float d = length(p);
+    if (d > 1.0) discard;
+    // Soft out-of-focus disc plus a faint brighter rim: a lens bokeh, not a dot.
+    float disc = smoothstep(1.0, 0.42, d);
+    float rimT = (d - 0.8) / 0.18;
+    float rim = exp(-rimT * rimT);
+    float energy = disc * (0.14 + 0.1 * (1.0 - d)) + rim * 0.03;
+    gl_FragColor = vec4(vColor * energy * vAlpha * uOpacity, 1.0);
+  }
+`;
+
 const QUAD_VERTEX = /* glsl */ `
   varying vec2 vUv;
   void main() {
@@ -307,6 +356,17 @@ const COMPOSITE_FRAGMENT = /* glsl */ `
   uniform float uRippleStrength[3];
   varying vec2 vUv;
 
+  float lensDisc(vec2 p, vec2 c, float r) {
+    float d = length(p - c) / max(r, 0.0001);
+    return 1.0 - smoothstep(0.3, 1.0, d);
+  }
+
+  float lensRing(vec2 p, vec2 c, float r, float w) {
+    float d = length(p - c);
+    float t = (d - r) / max(w, 0.0001);
+    return exp(-t * t);
+  }
+
   void main() {
     vec3 hdr = texture2D(tScene, vUv).rgb;
     hdr += texture2D(tBloom, vUv).rgb * uBloomStrength;
@@ -337,6 +397,25 @@ const COMPOSITE_FRAGMENT = /* glsl */ `
 
     vec3 col = 1.0 - exp(-max(hdr, vec3(0.0)) * uExposure);
     col = pow(col, vec3(1.0 / 2.2));
+
+    // Slow, breathing lens bokeh ghosts gliding across the screen.
+    vec2 lensPoint = (vUv - 0.5) * vec2(uAspect, 1.0);
+    float spread = min(uAspect * 0.5, 1.5);
+    float fadeA = pow(0.5 + 0.5 * sin(uTime * 0.28 + 0.4), 3.0);
+    float fadeB = pow(0.5 + 0.5 * sin(uTime * 0.22 + 2.7), 3.0);
+    float fadeC = pow(0.5 + 0.5 * sin(uTime * 0.18 + 4.4), 3.0);
+    vec2 flareA = vec2(-spread * 0.62 + sin(uTime * 0.064) * 0.2, 0.25 + cos(uTime * 0.052 + 1.4) * 0.12);
+    vec2 flareB = vec2(spread * 0.7 + sin(uTime * 0.055 + 1.8) * 0.22, -0.28 + cos(uTime * 0.061 + 0.7) * 0.12);
+    vec2 flareC = vec2(sin(uTime * 0.047 + 2.3) * 0.34, 0.02 + cos(uTime * 0.058 + 2.6) * 0.24);
+    col += vec3(1.0, 0.67, 0.5) * (
+      lensDisc(lensPoint, flareA, 0.36) * 0.07 + lensRing(lensPoint, flareA, 0.24, 0.04) * 0.016
+    ) * fadeA;
+    col += vec3(0.72, 0.48, 1.0) * (
+      lensDisc(lensPoint, flareB, 0.44) * 0.055 + lensRing(lensPoint, flareB, 0.31, 0.045) * 0.012
+    ) * fadeB;
+    col += vec3(1.0, 0.82, 0.62) * (
+      lensDisc(lensPoint, flareC, 0.28) * 0.045 + lensRing(lensPoint, flareC, 0.17, 0.03) * 0.01
+    ) * fadeC;
 
     vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
     float vig = smoothstep(1.28, 0.35, length(q));
@@ -679,6 +758,131 @@ function buildStarGeometry(count) {
     sizes[i] = bright ? 0.24 + rng() * 0.22 : 0.075 + rng() * 0.12;
     phases[i] = rng() * TAU;
     speeds[i] = 0.14 + rng() * 0.48;
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+  geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+  geometry.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+  return geometry;
+}
+
+function buildNebulaGeometry(count) {
+  const rng = makeRng(0x8e6a11);
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  const phases = new Float32Array(count);
+  const speeds = new Float32Array(count);
+  const tilt = 0.34;
+
+  for (let i = 0; i < count; i += 1) {
+    let x;
+    let y;
+    let z;
+    const zone = rng();
+    if (zone < 0.58) {
+      // A very wide skirt of five soft spiral arms, stretched far to both sides.
+      const arm = i % 5;
+      const radius = 7.2 + Math.pow(rng(), 0.7) * 25.5;
+      const angle = arm * (TAU / 5) + radius * 0.155 + (rng() - 0.5) * 0.72;
+      const thick = (rng() * 2 - 1) * (0.18 + radius * 0.035);
+      const dx = Math.cos(angle) * radius + (rng() - 0.5) * (0.7 + radius * 0.04);
+      const dz = Math.sin(angle) * radius * 0.34;
+      x = dx;
+      z = dz * Math.cos(tilt) + thick * Math.sin(tilt);
+      y = thick * Math.cos(tilt) - dz * Math.sin(tilt);
+    } else if (zone < 0.88) {
+      // Loose outer halo dust, intentionally much wider than it is deep.
+      const angle = rng() * TAU;
+      const radius = 8 + Math.pow(rng(), 0.7) * 24;
+      x = Math.cos(angle) * radius * 1.12 + (rng() - 0.5) * 2;
+      z = Math.sin(angle) * radius * 0.3 + (rng() - 0.5) * 1.2;
+      y = (rng() * 2 - 1) * (1.2 + radius * 0.09);
+    } else {
+      // Far field sparkles reaching into the corners of very wide screens.
+      x = (rng() * 2 - 1) * 34;
+      z = (rng() * 2 - 1) * 9.5 - 1.5;
+      y = (rng() * 2 - 1) * 8.5;
+    }
+
+    // Keep the field in front of the lens so wide-screen particles stay
+    // readable instead of suddenly looming behind the camera.
+    z = Math.min(z, 13);
+    const idx = i * 3;
+    positions[idx] = x;
+    positions[idx + 1] = y;
+    positions[idx + 2] = z;
+
+    const distance = Math.sqrt(x * x + y * y + z * z);
+    const falloff = 1 / (1 + Math.pow(distance / 23, 2) * 0.72);
+    const bright = rng() < 0.055;
+    const colorName = weightedKey(rng, [
+      ['rose', 0.2],
+      ['pink', 0.17],
+      ['champagne', 0.2],
+      ['violet', 0.17],
+      ['blush', 0.13],
+      ['ivory', 0.08],
+      ['gold', 0.05],
+    ]);
+    const color = PALETTE_LINEAR[colorName];
+    const intensity = (bright ? 0.95 + rng() * 0.45 : 0.24 + rng() * 0.38) * (0.62 + falloff * 0.55);
+    colors[idx] = color[0] * intensity;
+    colors[idx + 1] = color[1] * intensity;
+    colors[idx + 2] = color[2] * intensity;
+    sizes[i] = bright ? 0.11 + rng() * 0.12 : 0.026 + rng() * 0.075;
+    phases[i] = rng() * TAU;
+    speeds[i] = 0.1 + rng() * 0.46;
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+  geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+  geometry.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+  return geometry;
+}
+
+function buildBokehGeometry(count) {
+  const rng = makeRng(0xb0ce);
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  const phases = new Float32Array(count);
+  const speeds = new Float32Array(count);
+  const halfTan = Math.tan(toRad(FOV * 0.5));
+
+  for (let i = 0; i < count; i += 1) {
+    // Camera-local space: these are deliberately close to the lens, so the
+    // perspective term makes them grow and the bokeh shader keeps them soft.
+    const depth = 3.6 + Math.pow(rng(), 0.75) * 12.5;
+    const halfHeight = depth * halfTan * 1.16;
+    const halfWidth = halfHeight * BOKEH_MAX_ASPECT;
+    const idx = i * 3;
+    positions[idx] = (rng() * 2 - 1) * halfWidth;
+    positions[idx + 1] = (rng() * 2 - 1) * halfHeight;
+    positions[idx + 2] = -depth;
+
+    const colorName = weightedKey(rng, [
+      ['rose', 0.25],
+      ['pink', 0.2],
+      ['champagne', 0.22],
+      ['violet', 0.16],
+      ['ivory', 0.1],
+      ['blush', 0.07],
+    ]);
+    const color = PALETTE_LINEAR[colorName];
+    const intensity = 0.5 + rng() * 0.55;
+    colors[idx] = color[0] * intensity;
+    colors[idx + 1] = color[1] * intensity;
+    colors[idx + 2] = color[2] * intensity;
+    sizes[i] = 0.16 + Math.pow(rng(), 1.35) * 0.86;
+    phases[i] = rng() * TAU;
+    speeds[i] = 0.08 + rng() * 0.3;
   }
 
   const geometry = new THREE.BufferGeometry();
@@ -1171,6 +1375,8 @@ export class BirthdayScene3D {
     this.cssH = 0;
     this.viewAspect = 1;
     this.wide = true;
+    this.ultraWide = false;
+    this.heartScreenX = WIDE_HEART_SCREEN_X;
     this.pointScale = 900;
     this.maxPoint = 128;
 
@@ -1240,6 +1446,7 @@ export class BirthdayScene3D {
       && (gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float')),
     );
     this.maxPoint = Math.min(160, this.glMaxPointSize);
+    this.maxBokehPoint = Math.min(340, this.glMaxPointSize);
   }
 
   _initScene() {
@@ -1317,6 +1524,38 @@ export class BirthdayScene3D {
       blending: THREE.AdditiveBlending,
     });
 
+    this.nebulaMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        ...this.rippleUniformEntries,
+        uTime: { value: 0 },
+        uSpin: { value: 0.0032 },
+        uSizeScale: { value: 900 },
+        uMaxPoint: { value: 128 },
+        uOpacity: { value: 0.56 },
+      },
+      vertexShader: FIELD_VERTEX,
+      fragmentShader: POINT_FRAGMENT,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    this.bokehMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uSizeScale: { value: 900 },
+        uMaxPoint: { value: 340 },
+        uOpacity: { value: 0.62 },
+      },
+      vertexShader: BOKEH_VERTEX,
+      fragmentShader: BOKEH_FRAGMENT,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
     this.heartSpriteTexture = makeHeartSpriteTexture();
     this.risingHeartMaterial = new THREE.ShaderMaterial({
       uniforms: {
@@ -1355,11 +1594,22 @@ export class BirthdayScene3D {
     this.risingHeartPoints.frustumCulled = false;
     this.risingHeartPoints.renderOrder = 3;
 
+    this.nebulaPoints = new THREE.Points(new THREE.BufferGeometry(), this.nebulaMaterial);
+    this.nebulaPoints.frustumCulled = false;
+    this.nebulaPoints.renderOrder = 0;
+
+    this.bokehPoints = new THREE.Points(new THREE.BufferGeometry(), this.bokehMaterial);
+    this.bokehPoints.frustumCulled = false;
+    this.bokehPoints.renderOrder = 6;
+    this.camera.add(this.bokehPoints);
+
     this.sparkBurst = new SparkBurst(520);
     this.shootingStars = [new ShootingStar(4.4), new ShootingStar(9.6)];
 
     this.scene.add(
+      this.camera,
       this.starPoints,
+      this.nebulaPoints,
       this.dustPoints,
       this.ringPoints,
       this.heartPoints,
@@ -1463,6 +1713,14 @@ export class BirthdayScene3D {
     const stars = buildStarGeometry(preset.starCount);
     this.starPoints.geometry.dispose();
     this.starPoints.geometry = stars;
+    const nebula = buildNebulaGeometry(preset.nebulaCount || 0);
+    this.nebulaPoints.geometry.dispose();
+    this.nebulaPoints.geometry = nebula;
+    const bokeh = buildBokehGeometry(preset.bokehCount || 0);
+    this.bokehPoints.geometry.dispose();
+    this.bokehPoints.geometry = bokeh;
+    this.nebulaMaterial.uniforms.uOpacity.value = preset.id === 'low' ? 0.56 : preset.id === 'medium' ? 0.54 : 0.5;
+    this.bokehMaterial.uniforms.uOpacity.value = preset.id === 'low' ? 0.4 : preset.id === 'medium' ? 0.46 : 0.5;
     const rings = buildOrbitRingGeometry(preset.ringCount || 0);
     this.ringPoints.geometry.dispose();
     this.ringPoints.geometry = rings;
@@ -1496,6 +1754,7 @@ export class BirthdayScene3D {
     const cssH = Math.max(1, this.canvas.clientHeight || window.innerHeight || 1);
     const aspect = cssW / cssH;
     const wide = cssW >= 680 && aspect >= 1.25;
+    const ultraWide = wide && cssW >= ULTRA_WIDE_MIN_WIDTH && aspect >= ULTRA_WIDE_ASPECT;
     const preset = this.qualityPreset;
     const coarse = typeof window.matchMedia === 'function'
       && window.matchMedia('(pointer: coarse)').matches;
@@ -1510,11 +1769,13 @@ export class BirthdayScene3D {
 
     const oldBase = this.baseDistance || HEART_DISTANCE;
     const zoomRatio = this.targetDistance / oldBase;
+    const ultraZoom = ultraWide ? 1 + clamp((3.0 - aspect) / 0.8, 0, 1) * 0.14 : 1;
     const baseDistance = wide
-      ? HEART_DISTANCE
+      ? HEART_DISTANCE * ultraZoom
       : Math.max(HEART_DISTANCE, 14.7 / Math.max(0.35, aspect), NARROW_HEART_DISTANCE);
     const layoutChanged = !this.layout
       || this.layout.wide !== wide
+      || this.layout.ultraWide !== ultraWide
       || this.layout.cssW !== cssW
       || this.layout.cssH !== cssH;
 
@@ -1522,7 +1783,9 @@ export class BirthdayScene3D {
     this.cssH = cssH;
     this.viewAspect = aspect;
     this.wide = wide;
-    this.layout = { wide, cssW, cssH };
+    this.ultraWide = ultraWide;
+    this.heartScreenX = ultraWide ? ULTRA_WIDE_HEART_SCREEN_X : WIDE_HEART_SCREEN_X;
+    this.layout = { wide, ultraWide, cssW, cssH };
     this.baseDistance = baseDistance;
 
     const visibleHeight = 2 * baseDistance * Math.tan(toRad(FOV * 0.5));
@@ -1555,9 +1818,9 @@ export class BirthdayScene3D {
 
     if (wide) {
       const fullWidth = pixelW * WIDE_VIEW_SCALE;
-      const offsetX = fullWidth / 2 - WIDE_HEART_SCREEN_X * pixelW;
+      const offsetX = fullWidth / 2 - this.heartScreenX * pixelW;
       this.camera.setViewOffset(fullWidth, pixelH, offsetX, 0, pixelW, pixelH);
-      this.compositeMaterial.uniforms.uCenter.value.set(WIDE_HEART_SCREEN_X, 0.5);
+      this.compositeMaterial.uniforms.uCenter.value.set(this.heartScreenX, 0.5);
     } else {
       this.camera.clearViewOffset();
       this.camera.aspect = pixelW / pixelH;
@@ -1574,8 +1837,13 @@ export class BirthdayScene3D {
     this.dustMaterial.uniforms.uMaxPoint.value = this.maxPoint;
     this.starMaterial.uniforms.uSizeScale.value = this.pointScale;
     this.starMaterial.uniforms.uMaxPoint.value = this.maxPoint;
+    this.nebulaMaterial.uniforms.uSizeScale.value = this.pointScale;
+    this.nebulaMaterial.uniforms.uMaxPoint.value = this.maxPoint;
     this.orbitMaterial.uniforms.uSizeScale.value = this.pointScale;
     this.orbitMaterial.uniforms.uMaxPoint.value = this.maxPoint;
+    this.bokehMaterial.uniforms.uSizeScale.value = this.pointScale;
+    this.bokehMaterial.uniforms.uMaxPoint.value = this.maxBokehPoint;
+    this.bokehPoints.scale.x = clamp(aspect / BOKEH_MAX_ASPECT, 0.12, 1.15);
     this.risingHeartMaterial.uniforms.uSizeScale.value = this.pointScale;
     this.risingHeartMaterial.uniforms.uMaxPoint.value = this.maxPoint;
     this.sparkBurst.setSizeUniforms(this.pointScale, this.maxPoint);
@@ -1929,7 +2197,9 @@ export class BirthdayScene3D {
     heartUniforms.uTime.value = this.elapsed;
     this.dustMaterial.uniforms.uTime.value = this.elapsed;
     this.starMaterial.uniforms.uTime.value = this.elapsed;
+    this.nebulaMaterial.uniforms.uTime.value = this.elapsed;
     this.orbitMaterial.uniforms.uTime.value = this.elapsed;
+    this.bokehMaterial.uniforms.uTime.value = this.elapsed;
     this.risingHeartMaterial.uniforms.uTime.value = this.elapsed;
     this.risingHeartMaterial.uniforms.uPresence.value = smoothstep(0.22, 0.95, easedIntro);
     this.compositeMaterial.uniforms.uTime.value = this.elapsed;

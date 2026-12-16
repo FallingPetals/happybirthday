@@ -53,106 +53,106 @@
         <span class="write-caret" id="write-caret" aria-hidden="true"></span>
       </header>
 
-      <div class="topbar">
-        <div class="toolbar" id="toolbar" role="toolbar" aria-label="生日星河控制栏">
-          <button id="btn-pause" class="tool-btn" type="button" title="暂停 / 继续自动摆动 (Space)" aria-label="暂停自动摆动">
-            <svg class="tool-icon icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <rect x="6.5" y="5" width="3.8" height="14" rx="1.2" />
-              <rect x="13.7" y="5" width="3.8" height="14" rx="1.2" />
-            </svg>
-            <svg class="tool-icon icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M8 5.2v13.6L19 12 8 5.2Z" />
-            </svg>
-            <span class="tool-label" id="pause-label">暂停</span>
-          </button>
-          <button id="btn-replay" class="tool-btn" type="button" title="重播开场动画 (R 键重置视角)" aria-label="重播开场动画">
-            <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 12a8 8 0 1 1-2.4-5.7" />
-              <path d="M20 4.5V9h-4.5" />
-            </svg>
-            <span class="tool-label">重播</span>
-          </button>
-          <button id="btn-scatter" class="tool-btn" type="button" title="让爱心散成星河 / 重新聚成爱心 (X)" aria-label="切换爱心与星河" aria-pressed="false">
-            <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
-              <path d="M11 3.5l1.6 4.2 4.2 1.6-4.2 1.6L11 15.1l-1.6-4.2L5.2 9.3l4.2-1.6L11 3.5Z" />
-              <path d="M18.4 15.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" />
-            </svg>
-            <span class="tool-label" id="scatter-label">散成星河</span>
-          </button>
-          <button id="btn-memory" class="tool-btn" type="button" title="打开我们的照片回忆 (G)" aria-label="打开照片回忆">
-            <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 20s-7-4.4-7-9.4A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.6C19 15.6 12 20 12 20Z" />
-            </svg>
-            <span class="tool-label">回忆</span>
-          </button>
-          <button id="btn-fireworks" class="tool-btn" type="button" title="3 → 2 → 1 烟花秀 (B)" aria-label="开始烟花秀">
-            <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
-              <path d="M12 3.5v3.6M12 16.9v3.6M3.5 12h3.6M16.9 12h3.6M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" />
-              <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" />
-            </svg>
-            <span class="tool-label">烟花秀</span>
-          </button>
+      <div class="brand" aria-hidden="true">✧ 为你点亮的星河 ✧</div>
+    </div>
 
-          <span class="toolbar__divider" aria-hidden="true"></span>
-
-          <label class="quality" for="select-quality">
-            <span class="quality__label">画质</span>
-            <select id="select-quality" class="quality__select" aria-label="渲染画质">
-              <option value="low">流畅</option>
-              <option value="medium">标准</option>
-              <option value="high" selected>精细</option>
-            </select>
-          </label>
-
-          <span class="toolbar__divider" aria-hidden="true"></span>
-
-          <button id="btn-full" class="tool-btn" type="button" title="切换全屏 (F)" aria-label="切换全屏">
-            <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15" />
-            </svg>
-            <span class="tool-label" id="fullscreen-label">全屏</span>
-          </button>
-          <button id="btn-blessing" class="tool-btn" type="button" title="编辑称呼、祝福语与烟花文字" aria-label="编辑生日祝福">
-            <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4.5 19.5 8.6 18.4 18.4 8.6a2.1 2.1 0 0 0-3-3L5.6 15.4 4.5 19.5Z" />
-              <path d="M13.8 7.2 16.8 10.2" />
-            </svg>
-            <span class="tool-label">祝福</span>
-          </button>
-          <button id="btn-toolbar-hide" class="tool-btn" type="button" title="隐藏控制栏 (H)" aria-label="隐藏控制栏">
-            <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M6 14.5 12 8.5l6 6" />
-            </svg>
-            <span class="tool-label">收起</span>
-          </button>
-        </div>
-
-        <button id="toolbar-show" class="toolbar-restore" type="button" title="展开设置 (H)" aria-label="展开设置">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-            <path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h7M15 17h5" />
-            <circle cx="16" cy="7" r="2" />
-            <circle cx="8" cy="12" r="2" />
-            <circle cx="13" cy="17" r="2" />
+    <div class="topbar">
+      <div class="toolbar" id="toolbar" role="toolbar" aria-label="生日星河控制栏">
+        <button id="btn-pause" class="tool-btn" type="button" data-gate-hide title="暂停 / 继续自动摆动 (Space)" aria-label="暂停自动摆动">
+          <svg class="tool-icon icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="6.5" y="5" width="3.8" height="14" rx="1.2" />
+            <rect x="13.7" y="5" width="3.8" height="14" rx="1.2" />
           </svg>
-          <span>设置</span>
+          <svg class="tool-icon icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.2v13.6L19 12 8 5.2Z" />
+          </svg>
+          <span class="tool-label" id="pause-label">暂停</span>
+        </button>
+        <button id="btn-replay" class="tool-btn" type="button" data-gate-hide title="重播开场动画 (R 键重置视角)" aria-label="重播开场动画">
+          <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.4-5.7" />
+            <path d="M20 4.5V9h-4.5" />
+          </svg>
+          <span class="tool-label">重播</span>
+        </button>
+        <button id="btn-scatter" class="tool-btn" type="button" data-gate-hide title="让爱心散成星河 / 重新聚成爱心 (X)" aria-label="切换爱心与星河" aria-pressed="false">
+          <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 3.5l1.6 4.2 4.2 1.6-4.2 1.6L11 15.1l-1.6-4.2L5.2 9.3l4.2-1.6L11 3.5Z" />
+            <path d="M18.4 15.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" />
+          </svg>
+          <span class="tool-label" id="scatter-label">散成星河</span>
+        </button>
+        <button id="btn-memory" class="tool-btn" type="button" data-gate-hide title="打开我们的照片回忆 (G)" aria-label="打开照片回忆">
+          <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20s-7-4.4-7-9.4A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.6C19 15.6 12 20 12 20Z" />
+          </svg>
+          <span class="tool-label">回忆</span>
+        </button>
+        <button id="btn-fireworks" class="tool-btn" type="button" data-gate-hide title="3 → 2 → 1 烟花秀 (B)" aria-label="开始烟花秀">
+          <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 3.5v3.6M12 16.9v3.6M3.5 12h3.6M16.9 12h3.6M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" />
+            <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" />
+          </svg>
+          <span class="tool-label">烟花秀</span>
         </button>
 
-        <button id="btn-sound" class="sound-toggle" type="button" title="暂停音乐 (M)" aria-label="暂停音乐" aria-pressed="true">
-          <svg class="sound-icon sound-icon-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 18V5l11-2v13" />
-            <circle cx="6" cy="18" r="3" />
-            <circle cx="17" cy="16" r="3" />
+        <span class="toolbar__divider" data-gate-hide aria-hidden="true"></span>
+
+        <label class="quality" for="select-quality">
+          <span class="quality__label">画质</span>
+          <select id="select-quality" class="quality__select" aria-label="渲染画质">
+            <option value="low">流畅</option>
+            <option value="medium">标准</option>
+            <option value="high" selected>精细</option>
+          </select>
+        </label>
+
+        <span class="toolbar__divider" aria-hidden="true"></span>
+
+        <button id="btn-full" class="tool-btn" type="button" title="切换全屏 (F)" aria-label="切换全屏">
+          <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15" />
           </svg>
-          <svg class="sound-icon sound-icon-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 18V5l11-2v13" />
-            <circle cx="6" cy="18" r="3" />
-            <circle cx="17" cy="16" r="3" />
-            <path d="M3 3l18 18" />
+          <span class="tool-label" id="fullscreen-label">全屏</span>
+        </button>
+        <button id="btn-blessing" class="tool-btn" type="button" title="编辑称呼、祝福语与烟花文字" aria-label="编辑生日祝福">
+          <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4.5 19.5 8.6 18.4 18.4 8.6a2.1 2.1 0 0 0-3-3L5.6 15.4 4.5 19.5Z" />
+            <path d="M13.8 7.2 16.8 10.2" />
           </svg>
+          <span class="tool-label">祝福</span>
+        </button>
+        <button id="btn-toolbar-hide" class="tool-btn" type="button" title="隐藏控制栏 (H)" aria-label="隐藏控制栏">
+          <svg class="tool-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 14.5 12 8.5l6 6" />
+          </svg>
+          <span class="tool-label">收起</span>
         </button>
       </div>
 
-      <div class="brand" aria-hidden="true">✧ 为你点亮的星河 ✧</div>
+      <button id="toolbar-show" class="toolbar-restore" type="button" title="展开设置 (H)" aria-label="展开设置">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h7M15 17h5" />
+          <circle cx="16" cy="7" r="2" />
+          <circle cx="8" cy="12" r="2" />
+          <circle cx="13" cy="17" r="2" />
+        </svg>
+        <span>设置</span>
+      </button>
+
+      <button id="btn-sound" class="sound-toggle" type="button" title="暂停音乐 (M)" aria-label="暂停音乐" aria-pressed="true">
+        <svg class="sound-icon sound-icon-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18V5l11-2v13" />
+          <circle cx="6" cy="18" r="3" />
+          <circle cx="17" cy="16" r="3" />
+        </svg>
+        <svg class="sound-icon sound-icon-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18V5l11-2v13" />
+          <circle cx="6" cy="18" r="3" />
+          <circle cx="17" cy="16" r="3" />
+          <path d="M3 3l18 18" />
+        </svg>
+      </button>
     </div>
 
     <!-- 开场信封：点击拆开信封后显示信纸，再点击「轻触开启」进入星河 -->

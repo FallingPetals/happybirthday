@@ -25,6 +25,8 @@ import { BirthdayFinale } from './finale.js';
 const $ = (id) => document.getElementById(id);
 const WIDE_MIN_WIDTH = 680;
 const WIDE_MIN_ASPECT = 1.25;
+const ULTRA_MIN_WIDTH = 1200;
+const ULTRA_MIN_ASPECT = 2.2;
 const query = new URLSearchParams(window.location.search);
 const prefersReducedMotion = Boolean(
   window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -183,10 +185,12 @@ function showFatalError() {
 function updateLayoutClass() {
   const width = window.innerWidth;
   const height = Math.max(1, window.innerHeight);
-  const wide = width >= WIDE_MIN_WIDTH && width / height >= WIDE_MIN_ASPECT;
+  const aspect = width / height;
+  const wide = width >= WIDE_MIN_WIDTH && aspect >= WIDE_MIN_ASPECT;
+  const ultra = width >= ULTRA_MIN_WIDTH && aspect >= ULTRA_MIN_ASPECT;
   document.body.classList.toggle('layout-wide', wide);
   document.body.classList.toggle('layout-narrow', !wide);
-
+  document.body.classList.toggle('layout-ultra', ultra);
 }
 
 function initFloatingHearts() {
@@ -497,6 +501,7 @@ async function toggleFullscreen() {
 function onFullscreenChange() {
   updateFullscreenUI();
   window.requestAnimationFrame(() => {
+    updateLayoutClass();
     if (state.scene) state.scene.resize();
   });
 }
@@ -549,6 +554,14 @@ function toggleSound() {
   if (!sound) return;
   if (sound.available === false) {
     showToast('当前浏览器不支持网页音频', 2400);
+    return;
+  }
+  // On the envelope cover the music control only records the preference; the
+  // birthday soundtrack still begins when the visitor opens the experience.
+  if (!sound.started && document.body.classList.contains('is-gated')) {
+    sound.setEnabled(!sound.enabled);
+    updateSoundUI();
+    showToast(sound.enabled ? '音乐会在「轻触开启」后播放' : '音乐已静音', 2200);
     return;
   }
   if (!sound.started) {
